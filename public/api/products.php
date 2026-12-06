@@ -10,6 +10,13 @@ header('Content-Type: application/json');
 
 require_once __DIR__ . '/../../src/db.php';
 
+function send_json(int $status, array $payload): void
+{
+    http_response_code($status);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 $pdo = db();
 $method = $_SERVER['REQUEST_METHOD'];
 

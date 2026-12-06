@@ -185,4 +185,107 @@ if ($method === 'GET') {
 }
 
 
+if ($method === 'POST') {
+    $body = parse_json_body();
+    if ($body === null) {
+        send_json(422, [
+            'error'  => 'validation',
+            'fields' => ['body' => 'Invalid JSON payload.'],
+        ]);
+    }
+
+    $result = validate_product($body, false, null);
+    if (!empty($result['errors'])) {
+        send_json(422, [
+            'error'  => 'validation',
+            'fields' => $result['errors'],
+        ]);
+    }
+
+    $data = $result['data'];
+    $stmt = $pdo->prepare(
+        'INSERT INTO products (name, price, stock) VALUES (:name, :price, :stock)'
+    );
+    $stmt->execute([
+        ':name'  => $data['name'],
+        ':price' => $data['price'],
+        ':stock' => $data['stock'],
+    ]);
+
+    $newId = (int) $pdo->lastInsertId();
+    send_json(201, [
+        'id'    => $newId,
+        'name'  => $data['name'],
+        'price' => $data['price'],
+        'stock' => $data['stock'],
+    ]);
+}
+
+if ($method === 'PUT') {
+    $id = isset($_GET['id']) ? parse_positive_int_id($_GET['id']) : null;
+    if ($id === null) {
+        send_json(404, ['error' => 'not found']);
+    }
+
+    $checkStmt = $pdo->prepare('SELECT id, name, price, stock FROM products WHERE id = :id');
+    $checkStmt->execute([':id' => $id]);
+    $existing = $checkStmt->fetch();
+
+    if (!$existing) {
+        send_json(404, ['error' => 'not found']);
+    }
+
+    $body = parse_json_body();
+    if ($body === null) {
+        send_json(422, [
+            'error'  => 'validation',
+            'fields' => ['body' => 'Invalid JSON payload.'],
+        ]);
+    }
+
+    $result = validate_product($body, true, $existing);
+    if (!empty($result['errors'])) {
+        send_json(422, [
+            'error'  => 'validation',
+            'fields' => $result['errors'],
+        ]);
+    }
+
+    $data = $result['data'];
+    $updateStmt = $pdo->prepare(
+        'UPDATE products SET name = :name, price = :price, stock = :stock WHERE id = :id'
+    );
+    $updateStmt->execute([
+        ':name'  => $data['name'],
+        ':price' => $data['price'],
+        ':stock' => $data['stock'],
+        ':id'    => $id,
+    ]);
+
+    send_json(200, [
+        'id'    => $id,
+        'name'  => $data['name'],
+        'price' => $data['price'],
+        'stock' => $data['stock'],
+    ]);
+}
+
+if ($method === 'DELETE') {
+    $id = isset($_GET['id']) ? parse_positive_int_id($_GET['id']) : null;
+    if ($id === null) {
+        send_json(404, ['error' => 'not found']);
+    }
+
+    $deleteStmt = $pdo->prepare('DELETE FROM products WHERE id = :id');
+    $deleteStmt->execute([':id' => $id]);
+
+    if ($deleteStmt->rowCount() === 0) {
+        send_json(404, ['error' => 'not found']);
+    }
+
+    send_json(200, ['deleted' => true]);
+}
+
+
+
 send_json(405, ['error' => 'method not allowed']);

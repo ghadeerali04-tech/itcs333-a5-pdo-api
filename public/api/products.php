@@ -157,7 +157,7 @@ function validate_product(array $input, bool $isUpdate = false, ?array $existing
 
 
 $pdo = db();
-$method = = strtoupper($_SERVER['REQUEST_METHOD']?? 'GET');
+$method = strtoupper($_SERVER['REQUEST_METHOD']?? 'GET');
 
 // TODO: implement GET (list + ?id=), POST, PUT ?id=, DELETE ?id=
 // Return the correct HTTP status codes and JSON per the contract.
@@ -285,7 +285,5 @@ if ($method === 'DELETE') {
 
     send_json(200, ['deleted' => true]);
 }
-
-
 
 send_json(405, ['error' => 'method not allowed']);

@@ -63,4 +63,27 @@ $method = strtoupper($_SERVER['REQUEST_METHOD']?? 'GET');
 // TODO: implement GET (list + ?id=), POST, PUT ?id=, DELETE ?id=
 // Return the correct HTTP status codes and JSON per the contract.
 
+if ($method === 'GET') {
+    if (array_key_exists('id', $_GET)) {
+        $id = parse_positive_int_id($_GET['id']);
+        if ($id === null) {
+            send_json(404, ['error' => 'not found']);
+        }
+        $stmt = $pdo->prepare('SELECT id, name, price, stock FROM products WHERE id = :id');
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch();
+
+        if (!$row) {
+            send_json(404, ['error' => 'not found']);
+        }
+        send_json(200, normalize_product_row($row));
+    }
+    $stmt = $pdo->query('SELECT id, name, price, stock FROM products ORDER BY id ASC');
+    $rows = $stmt->fetchAll();
+    $products = array_map('normalize_product_row', $rows ?: []);
+
+    send_json(200, $products);
+}
+
+
 send_json(501, ['error' => 'not implemented']);
